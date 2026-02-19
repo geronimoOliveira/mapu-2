@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapu Ateliê Terapêutico - Onde o criar ganha raiz</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        terracotta: '#A0522D',
+                        terracottaDeep: '#8B4513',
+                        clay: '#8B6F5C',
+                        sage: '#A8B5A0',
+                        ochre: '#D4A373',
+                        sand: '#F9F7F2',
+                        earth: '#5C4033',
+                        cream: '#FDFBF7'
+                    },
+                    fontFamily: {
+                        serif: ['Playfair Display', 'serif'],
+                        sans: ['Montserrat', 'sans-serif'],
+                    },
+                    backgroundImage: {
+                        'paper-texture': "url('data:image/svg+xml,%3Csvg width=\\\"100\\\" height=\\\"100\\\" viewBox=\\\"0 0 100 100\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"%3E%3Cfilter id=\\\"noise\\\"%3E%3CfeTurbulence type=\\\"fractalNoise\\\" baseFrequency=\\\"0.8\\\" numOctaves=\\\"4\\\" stitchTiles=\\\"stitch\\\"/%3E%3C/filter%3E%3Crect width=\\\"100\\\" height=\\\"100\\\" filter=\\\"url(%23noise)\\\" opacity=\\\"0.08\\\"/%3E%3C/svg%3E')",
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #F9F7F2;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+        }
+        
+        .text-balance {
+            text-wrap: balance;
+        }
+        
+        .grain-overlay {
+            position: relative;
+        }
+        
+        .grain-overlay::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .grain-overlay > * {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .modal {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            transform: scale(0.95);
+            transition: transform 0.3s ease-in-out;
+        }
+        
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+        
+        .cycle-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawLine 3s ease-out forwards;
+        }
+        
+        @keyframes drawLine {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+        
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-400 { animation-delay: 0.4s; }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #F9F7F2;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #A0522D;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8B4513;
+        }
+    </style>
+</head>
+<body class="font-sans text-earth antialiased overflow-x-hidden">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-sand/90 backdrop-blur-md border-b border-terracotta/10 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex-shrink-0 flex items-center gap-3">
+                    <div class="w-10 h-10 bg-terracotta rounded-full flex items-center justify-center text-white font-serif text-xl">M</div>
+                    <span class="font-serif text-2xl text-terracotta font-semibold tracking-wide">Mapu</span>
+                </div>
+                
+                <div class="hidden md:flex space-x-8">
+                    <a href="#essencia" class="text-earth hover:text-terracotta transition-colors duration-300 text-sm font-medium uppercase tracking-wider">Essência</a>
+                    <a href="#metodo" class="text-earth hover:text-terracotta transition-colors duration-300 text-sm font-medium uppercase tracking-wider">O Método</a>
+                    <a href="#servicos" class="text-earth hover:text-terracotta transition-colors duration-300 text-sm font-medium uppercase tracking-wider">Serviços</a>
+                    <a href="#sobre" class="text-earth hover:text-terracotta transition-colors duration-300 text-sm font-medium uppercase tracking-wider">Sobre</a>
+                </div>
+                
+                <div class="hidden md:block">
+                    <a href="#contato" class="bg-terracotta hover:bg-terracottaDeep text-white px-6 py-3 rounded-full text-sm font-medium transition-all duration-300 hover:shadow-lg hover:scale-105">
+                        Agendar Conversa
+                    </a>
+                </div>
+                
+                <button class="md:hidden text-earth" id="mobile-menu-btn">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div class="hidden md:hidden bg-sand border-t border-terracotta/10" id="mobile-menu">
+            <div class="px-4 pt-2 pb-6 space-y-2">
+                <a href="#essencia" class="block px-3 py-2 text-earth hover:text-terracotta hover:bg-terracotta/5 rounded-md">Essência</a>
+                <a href="#metodo" class="block px-3 py-2 text-earth hover:text-terracotta hover:bg-terracotta/5 rounded-md">O Método</a>
+                <a href="#servicos" class="block px-3 py-2 text-earth hover:text-terracotta hover:bg-terracotta/5 rounded-md">Serviços</a>
+                <a href="#sobre" class="block px-3 py-2 text-earth hover:text-terracotta hover:bg-terracotta/5 rounded-md">Sobre</a>
+                <a href="#contato" class="block px-3 py-2 text-terracotta font-medium">Agendar Conversa</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-screen flex items-center justify-center pt-20 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <!-- Background Elements -->
+        <div class="absolute inset-0 z-0">
+            <div class="absolute top-20 left-10 w-64 h-64 bg-sage/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-20 right-10 w-80 h-80 bg-ochre/20 rounded-full blur-3xl"></div>
+            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full h-full bg-paper-texture opacity-30"></div>
+        </div>
+        
+        <div class="relative z-10 max-w-5xl mx-auto text-center grain-overlay">
+            <div class="inline-block mb-6 px-4 py-1 bg-sage/30 rounded-full border border-sage/50 fade-in-up">
+                <span class="text-earth text-sm font-medium tracking-widest uppercase">Online e Presencial</span>
+            </div>
+            
+            <h1 class="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-terracotta font-semibold leading-tight mb-6 text-balance fade-in-up delay-100">
+                Mapu: Onde o criar<br>ganha raiz e o seu<br>bem-estar floresce
+            </h1>
+            
+            <p class="mt-6 text-lg sm:text-xl text-earth/80 max-w-3xl mx-auto font-light leading-relaxed fade-in-up delay-200">
+                Um ateliê terapêutico, que acolhe e convida ao estado de presença e criação. 
+                Facilitando processos de autoconhecimento, auto cuidado emocional e bem estar 
+                através da arte e expressão criativa.
+            </p>
+            
+            <div class="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center fade-in-up delay-300">
+                <a href="#contato" class="bg-terracotta hover:bg-terracottaDeep text-white px-8 py-4 rounded-full text-sm font-semibold tracking-wide uppercase transition-all duration-300 hover:shadow-xl hover:scale-105 flex items-center gap-2 w-full sm:w-auto justify-center">
+                    <span>Agendar uma conversa inicial</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
+                <a href="#servicos" class="bg-transparent border-2 border-terracotta text-terracotta hover:bg-terracotta hover:text-white px-8 py-4 rounded-full text-sm font-semibold tracking-wide uppercase transition-all duration-300 w-full sm:w-auto justify-center">
+                    Conhecer Serviços
+                </a>
+            </div>
+        </div>
+        
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <i data-lucide="chevron-down" class="w-6 h-6 text-terracotta/50"></i>
+        </div>
+    </section>
+
+    <!-- Essência Section -->
+    <section id="essencia" class="py-20 sm:py-32 px-4 sm:px-6 lg:px-8 bg-cream relative">
+        <div class="max-w-4xl mx-auto relative z-10">
+            <div class="text-center mb-16">
+                <span class="text-terracotta text-sm font-medium tracking-widest uppercase mb-2 block">O Manifesto Mapu</span>
+                <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl text-earth font-semibold leading-tight">
+                    Onde o criar encontra lugar<br>para germinar e se expressar
+                </h2>
+            </div>
+            
+            <div class="prose prose-lg mx-auto text-earth/80 leading-relaxed space-y-6 text-justify grain-overlay p-8 sm:p-12 bg-white/50 rounded-2xl shadow-sm border border-terracotta/5">
+                <p class="text-lg sm:text-xl first-letter:text-5xl first-letter:font-serif first-letter:text-terracotta first-letter:float-left first-letter:mr-3 first-letter:mt-1">
+                    Mapu significa Terra/fertilidade em Mapudungun, etnia Mapuche. 
+                    É também o encontro das iniciais de Marcia Puntel. 
+                </p>
+                
+                <p>
+                    Este espaço nasce da vontade de cultivar processos de criação que são germinados pela criatividade, 
+                    levando o ser ao autoconhecimento dentro de uma expressão autentica, respeitando a diversidade da 
+                    historia de cada um.
+                </p>
+                
+                <p class="font-serif text-xl text-terracotta text-center py-6 border-y border-terracotta/20 my-8 italic">
+                    "Mapu é o solo cuidadosamente preparado para você germinar seu potencial criativo e desfrutar de um estado de bem estar."
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Método Section -->
+    <section id="metodo" class="py-20 sm:py-32 px-4 sm:px-6 lg:px-8 bg-sand relative overflow-hidden">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16">
+                <span class="text-terracotta text-sm font-medium tracking-widest uppercase mb-2 block">A Abordagem</span>
+                <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl text-earth font-semibold">
+                    O Ciclo da Integração
+                </h2>
+                <p class="mt-4 text-earth/60 max-w-2xl mx-auto">Um caminho que conduz à transformação através da arte</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Step 1 -->
+                <div class="group relative bg-cream p-8 rounded-2xl border border-terracotta/10 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    <div class="w-12 h-12 bg-terracotta/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-terracotta transition-colors duration-300">
+                        <i data-lucide="pause-circle" class="w-6 h-6 text-terracotta group-hover:text-white transition-colors"></i>
+                    </div>
+                    <h3 class="font-serif text-xl text-earth mb-3 font-semibold">Pausar para Sentir</h3>
+                    <p class="text-earth/70 text-sm leading-relaxed">
+                        O ateliê terapêutico é um lugar de encontro onde acontece a pausa necessária para a escuta interna, possibilitando ouvir e perceber o que quer e pode ser cuidado e transformado.
+                    </p>
+                    <div class="absolute -right-4 top-1/2 hidden lg:block text-terracotta/20">
+                        <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                
+                <!-- Step 2 -->
+                <div class="group relative bg-cream p-8 rounded-2xl border border-terracotta/10 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    <div class="w-12 h-12 bg-ochre/20 rounded-full flex items-center justify-center mb-6 group-hover:bg-ochre transition-colors duration-300">
+                        <i data-lucide="heart" class="w-6 h-6 text-ochre group-hover:text-white transition-colors"></i>
+                    </div>
+                    <h3 class="font-serif text-xl text-earth mb-3 font-semibold">Sentir para Criar</h3>
+                    <p class="text-earth/70 text-sm leading-relaxed">
+                        Ao adentrar nesse espaço de pausa e escuta interna poder então, vivenciar processos de expressão, junto a materiais artísticos de sua escolha que conduzem a uma jornada simbólica e criativa.
+                    </p>
+                    <div class="absolute -right-4 top-1/2 hidden lg:block text-terracotta/20">
+                        <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                
+                <!-- Step 3 -->
+                <div class="group relative bg-cream p-8 rounded-2xl border border-terracotta/10 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    <div class="w-12 h-12 bg-sage/30 rounded-full flex items-center justify-center mb-6 group-hover:bg-sage transition-colors duration-300">
+                        <i data-lucide="sparkles" class="w-6 h-6 text-sage group-hover:text-white transition-colors"></i>
+                    </div>
+                    <h3 class="font-serif text-xl text-earth mb-3 font-semibold">Autoconhecimento</h3>
+                    <p class="text-earth/70 text-sm leading-relaxed">
+                        Conhecer de forma genuína e autentica a partir de sua própria produção as formas, cores, contornos, imagens que falam de seus sentimentos e conteúdos internos.
+                    </p>
+                    <div class="absolute -right-4 top-1/2 hidden lg:block text-terracotta/20">
+                        <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                
+                <!-- Step 4 -->
+                <div class="group relative bg-cream p-8 rounded-2xl border border-terracotta/10 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    <div class="w-12 h-12 bg-terracotta/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-terracotta transition-colors duration-300">
+                        <i data-lucide="refresh-cw" class="w-6 h-6 text-terracotta group-hover:text-white transition-colors"></i>
+                    </div>
+                    <h3 class="font-serif text-xl text-earth mb-3 font-semibold">Transformação</h3>
+                    <p class="text-earth/70 text-sm leading-relaxed">
+                        A Expressão e criação que conduz ao movimento de transformação e bem estar. Um caminho que pode te conduzir a novas paisagens internas, trazendo bem estar dentro de seu próprio ritmo.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Serviços Section -->
+    <section id="servicos" class="py-20 sm:py-32 px-4 sm:px-6 lg:px-8 bg-cream">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <span class="text-terracotta text-sm font-medium tracking-widest uppercase mb-2 block">A Jornada do Cultivo</span>
+                <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl text-earth font-semibold">Nossos Serviços</h2>
+                <div class="w-24 h-1 bg-terracotta/20 mx-auto mt-6"></div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Arteterapia Individual -->
+                <div class="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 border border-terracotta/5 flex flex-col">
+                    <div class="h-48 bg-sage/20 relative overflow-hidden">
+                        <img src="http://static.photos/workspace/640x360/1" alt="Arteterapia" class="w-full h-full object-cover mix-blend-multiply opacity-80 group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-earth/60 to-transparent flex items-end p-6">
+                            <i data-lucide="user" class="w-8 h-8 text-white/90"></i>
+                        </div>
+                    </div>
+                    <div class="p-8 flex-grow flex flex-col">
+                        <h3 class="font-serif text-2xl text-earth mb-3 font-semibold">Arteterapia Individual</h3>
+                        <p class="text-earth/70 mb-6 leading-relaxed flex-grow">
+                            Um processo terapêutico profundo com base na Psicologia Junguiana. Ideal para quem busca autoconhecimento e clareza emocional através da expressão artística.
+                        </p>
+                        <button onclick="openModal('modal-arteterapia')" class="w-full bg-terracotta/10 hover:bg-terracotta text-terracotta hover:text-white py-3 rounded-full text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2">
+                            Saiba mais sobre o processo
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Ateliês de Criação -->
+                <div class="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 border border-terracotta/5 flex flex-col">
+                    <div class="h-48 bg-ochre/20 relative overflow-hidden">
+                        <img src="http://static.photos/craft/640x360/2" alt="Ateliês" class="w-full h-full object-cover mix-blend-multiply opacity-80 group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-earth/60 to-transparent flex items-end p-6">
+                            <i data-lucide="palette" class="w-8 h-8 text-white/90"></i>
+                        </div>
+                    </div>
+                    <div class="p-8 flex-grow flex flex-col">
+                        <h3 class="font-serif text-2xl text-earth mb-3 font-semibold">Ateliês de Criação</h3>
+                        <p class="text-earth/70 mb-6 leading-relaxed flex-grow">
+                            Espaço livre para experimentação de materiais e desenvolvimento de projetos autorais. Amplie seu repertório criativo em um processo que dialoga com as mais variadas áreas.
+                        </p>
+                        <button onclick="openModal('modal-atelie')" class="w-full bg-ochre/20 hover:bg-ochre text-earth hover:text-white py-3 rounded-full text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2">
+                            Saiba mais sobre os ateliês
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Costura Coletiva -->
+                <div class="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 border border-terracotta/5 flex flex-col">
+                    <div class="h-48 bg-terracotta/10 relative overflow-hidden">
+                        <img src="http://static.photos/office/640x360/3" alt="Costura Coletiva" class="w-full h-full object-cover mix-blend-multiply opacity-80 group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-earth/60 to-transparent flex items-end p-6">
+                            <i data-lucide="users" class="w-8 h-8 text-white/90"></i>
+                        </div>
+                    </div>
+                    <div class="p-8 flex-grow flex flex-col">
+                        <h3 class="font-serif text-2xl text-earth mb-3 font-semibold">Costura Coletiva</h3>
+                        <p class="text-earth/70 mb-6 leading-relaxed flex-grow">
+                            Criatividade como Recurso de Sobrevivência e União. Experiências para ambientes corporativos que humanizam as relações e fortalecem equipes através da arte.
+                        </p>
+                        <button onclick="openModal('modal-corp')" class="w-full bg-terracotta/10 hover:bg-terracotta text-terracotta hover:text-white py-3 rounded-full text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2">
+                            Saiba mais sobre grupos
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sobre Section -->
+    <section id="sobre" class="py-20 sm:py-32 px-4 sm:px-6 lg:px-8 bg-sand relative">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+                <div class="relative">
+                    <div class="aspect-[4/5] rounded-2xl overflow-hidden bg-clay/20 relative">
+                        <img src="http://static.photos/people/640x800/4" alt="Marcia Puntel" class="w-full h-full object-cover mix-blend-multiply">
+                        <div class="absolute inset-0 bg-gradient-to-t from-terracotta/20 to-transparent"></div>
+                    </div>
+                    <div class="absolute -bottom-6 -right-6 w-48 h-48 bg-sage/30 rounded-full blur-3xl -z-10"></div>
+                    <div class="absolute -top-6 -left-6 w-32 h-32 bg-ochre/20 rounded-full blur-2xl -z-10"></div>
+                </div>
+                
+                <div>
+                    <span class="text-terracotta text-sm font-medium tracking-widest uppercase mb-2 block">A Facilitadora</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl text-earth font-semibold mb-6">
+                        Marcia Puntel
+                    </h2>
+                    
+                    <div class="prose prose-lg text-earth/80 space-y-4 mb-8">
+                        <p>
+                            Atuando há mais de 20 anos, acompanhei centenas de pessoas em processos de criação, oficinas, 
+                            consultorias e práticas artísticas, aplicadas a projetos escolares e comunidades em contextos variados, 
+                            promovendo encontros entre o criar e a autenticidade da expressão de cada participante.
+                        </p>
+                        
+                        <p>
+                            Minha formação inclui Artes Visuais/PUC-Campinas, Atelierista pela rede Reggio Children (Reggio Emilia-Itália), 
+                            Especialização em Arteterapia/Barcelona, Yoga Clássica pelo Instituto Isvara-Campinas, e pós-graduação em 
+                            Psicologia Analítica Junguiana pelo Instituto Junguiano IJEP.
+                        </p>
+                        
+                        <p class="font-serif text-lg text-terracotta italic border-l-4 border-terracotta/30 pl-4 my-6">
+                            "Acredito no poder da escuta e do acolhimento em um espaço seguro, onde cada indivíduo é respeitado em sua singularidade."
+                        </p>
+                        
+                        <p>
+                            Atendendo presencialmente em Campinas ou à distância, realizo atendimentos individuais e em grupos, 
+                            consultorias em escolas e ambientes corporativos. Estou aqui para fazer de cada encontro uma descoberta 
+                            das infinitas possibilidades de sua capacidade de criação.
+                        </p>
+                    </div>
+                    
+                    <a href="http://lattes.cnpq.br" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-terracotta hover:text-terracottaDeep font-medium transition-colors border-b border-terracotta/30 hover:border-terracotta pb-1">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        Currículo Lattes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section id="contato" class="py-20 sm:py-32 px-4 sm:px-6 lg:px-8 bg-terracotta relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10">
+            <div class="absolute top-0 left-0 w-full h-full bg-paper-texture"></div>
+        </div>
+        
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl text-white font-semibold mb-6">
+                Comece sua jornada de transformação
+            </h2>
+            <p class="text-white/90 text-lg mb-10 max-w-2xl mx-auto">
+                Agende uma conversa inicial gratuita para conhecer nosso trabalho e descobrir como a arte pode 
+                ser caminho para o seu autoconhecimento e bem-estar.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="mailto:contato@mapuatelie.com.br" class="bg-white text-terracotta hover:bg-sand px-8 py-4 rounded-full text-sm font-semibold tracking-wide uppercase transition-all duration-300 hover:shadow-xl hover:scale-105 flex items-center gap-2">
+                    <i data-lucide="mail" class="w-4 h-4"></i>
+                    Agendar Conversa Inicial
+                </a>
+                <a href="https://wa.me/5519999999999" target="_blank" class="bg-transparent border-2 border-white text-white hover:bg-white hover:text-terracotta px-8 py-4 rounded-full text-sm font-semibold tracking-wide uppercase transition-all duration-300 flex items-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    WhatsApp
+                </a>
+            </div>
+            
+            <div class="mt-12 flex justify-center gap-6">
+                <a href="https://www.instagram.com/mapu_atelie/" target="_blank" rel="noopener noreferrer" class="text-white/80 hover:text-white transition-colors">
+                    <i data-lucide="instagram" class="w-6 h-6"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-earth text-sand/80 py-12 px-4 sm:px-6 lg:px-8 border-t border-white/10">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-terracotta rounded-full flex items-center justify-center text-white font-serif text-xl">M</div>
+                <span class="font-serif text-2xl text-white font-semibold">Mapu</span>
+            </div>
+            
+            <div class="text-center text-sm">
+                <p>© 2024 Mapu Ateliê Terapêutico. Todos os direitos reservados.</p>
+            </div>
+            
+            <div class="text-right text-sm">
+                <p>Campinas, SP e Online</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modals -->
+    
+    <!-- Modal Arteterapia -->
+    <div id="modal-arteterapia" class="modal fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6">
+        <div class="absolute inset-0 bg-earth/80 backdrop-blur-sm" onclick="closeModal('modal-arteterapia')"></div>
+        <div class="modal-content bg-cream w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl relative">
+            <button onclick="closeModal('modal-arteterapia')" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-terracotta hover:text-white transition-all z-10">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            
+            <div class="p-8 sm:p-12">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 bg-terracotta/10 rounded-full flex items-center justify-center">
+                        <i data-lucide="user" class="w-5 h-5 text-terracotta"></i>
+                    </div>
+                    <span class="text-terracotta text-sm font-medium tracking-widest uppercase">Arteterapia Individual</span>
+                </div>
+                
+                <h3 class="font-serif text-2xl sm:text-3xl text-earth mb-6">A Terapia através da Imagem</h3>
+                <p class="text-earth/70 text-lg mb-6 italic border-l-4 border-terracotta/30 pl-4">
+                    Quando as palavras não bastam, a arte pode falar por você.
+                </p>
+                
+                <div class="prose prose-lg text-earth/80 space-y-4">
+                    <p>
+                        Muitas vezes, nossas dores, desejos, travessias que estamos passando são complexos demais para serem explicados apenas com palavras. Na Arteterapia, o fazer artístico é o caminho de expressão para o inconsciente.
+                    </p>
+                    <p>
+                        Sob a mediação de Marcia Puntel, as imagens e conteúdo produzidos dentro do ateliê terapêutico podem te auxiliar a encontrar os recursos internos que são necessários para as compressões que se busca, conduzindo a um caminho internamente mais equilibrado.
+                    </p>
+                </div>
+                
+                <div class="mt-8 bg-white p-6 rounded-xl border border-terracotta/10">
+                    <h4 class="font-serif text-xl text-earth mb-4">Benefícios:</h4>
+                    <ul class="space-y-3 text-earth/70">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle" class="w-5 h-5 text-terracotta flex-shrink-0 mt-0.5"></i>
+                            <span><strong>Alívio da ansiedade e estresse:</strong> Sair do estado de turbilhão de pensamentos e ao criar, entrar no estado de presença.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle" class="w-5 h-5 text-terracotta flex-shrink-0 mt-0.5"></i>
+                            <span><strong>Alívio do Burnout:</strong> Cuidado dos sintomas gerados pelo esgotamento, devolvendo o prazer no fazer e resgatando a criatividade.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle" class="w-5 h-5 text-terracotta flex-shrink-0 mt-0.5"></i>
+                            <span><strong>Expressão de traumas:</strong> Coisas que estão guardadas podem ser expressas através da argila ou pinturas, tornando-se mais fáceis de processar.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="check-circle" class="w-5 h-5 text-terracotta flex-shrink-0 mt-0.5"></i>
+                            <span><strong>Resgate do potencial criativo:</strong> Criar e ver suas mãos dando formas reconecta você com sua capacidade de realizar.</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="mt-6 flex flex-wrap gap-2">
+                    <span class="px-3 py-1 bg-sage/20 text-earth text-sm rounded-full">Mulheres</span>
+                    <span class="px-3 py-1 bg-ochre/20 text-earth text-sm rounded-full">Seniores</span>
+                    <span class="px-3 py-1 bg-terracotta/10 text-earth text-sm rounded-full">Jovens</span>
+                    <span class="px-3 py-1 bg-clay/20 text-earth text-sm rounded-full">Crianças</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ateliês -->
+    <div id="modal-atelie" class="modal fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6">
+        <div class="absolute inset-0 bg-earth/80 backdrop-blur-sm" onclick="closeModal('modal-atelie')"></div>
+        <div class="modal-content bg-cream w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl relative">
+            <button onclick="closeModal('modal-atelie')" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-ochre hover:text-white transition-all z-10">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            
+            <div class="p-8 sm:p-12">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 bg-ochre/20 rounded-full flex items-center justify-center">
+                        <i data-lucide="palette" class="w-5 h-5 text-earth"></i>
+                    </div>
+                    <span class="text-ochre text-sm font-medium tracking-widest uppercase">Ateliês de Criação</span>
+                </div>
+                
+                <h3 class="font-serif text-2xl sm:text-3xl text-earth mb-6">O Despertar da sua Autoria Criativa</h3>
+                
+                <div class="prose prose-lg text-earth/80 space-y-4">
+                    <p>
+                        Nossos ateliês são laboratórios de experimentação visual. Aqui, você terá contato com argila, aquarela, colagem e diversos materiais que estimulam a criatividade, a capacidade de resolver e entender problemas, dentro de um processo criativo com fluidez e presença no agora.
+                    </p>
+                    <p>
+                        É o trabalho ideal para quem deseja vivenciar percursos de criação, ampliar o repertório com materiais artísticos a partir de propostas desenvolvidas para destravar sua criatividade.
+                    </p>
+                </div>
+                
+                <div class="mt-6 bg-white p-6 rounded-xl border border-ochre/20">
+                    <h4 class="font-serif text-xl text-earth mb-3">Para quem é:</h4>
+                    <ul class="space-y-2 text-earth/70 text-sm">
+                        <li>• Educadores que queiram ampliar suas propostas pedagógicas</li>
+                        <li>• Profissionais buscando inovação em suas práticas</li>
+                        <li>• Empresas que querem fortalecer equipes através da criação</li>
+                        <li>• Qualquer pessoa que deseja desbloquear a criatividade</li>
+                    </ul>
+                </div>
+                
+                <div class="mt-6 p-6 bg-sage/10 rounded-xl border border-sage/30">
+                    <h4 class="font-serif text-lg text-earth mb-2">Diferencial:</h4>
+                    <p class="text-earth/70 text-sm leading-relaxed">
+                        Foco na inovação de projetos e ampliação de repertórios que acontecem de forma prática com a experimentação de materiais, proporcionando uma vivência que vai além da estética.
+                    </p>
+                </div>
+                
+                <div class="mt-8 flex justify-center">
+                    <button onclick="closeModal('modal-atelie'); window.location.href='#contato'" class="bg-ochre hover:bg-earth text-white px-8 py-3 rounded-full text-sm font-semibold transition-all">
+                        Ver Agenda de Ateliês
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Corporativo -->
+    <div id="modal-corp" class="modal fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6">
+        <div class="absolute inset-0 bg-earth/80 backdrop-blur-sm" onclick="closeModal('modal-corp')"></div>
+        <div class="modal-content bg-cream w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl relative">
+            <button onclick="closeModal('modal-corp')" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-terracotta hover:text-white transition-all z-10">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            
+            <div class="p-8 sm:p-12">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 bg-terracotta/10 rounded-full flex items-center justify-center">
+                        <i data-lucide="users" class="w-5 h-5 text-terracotta"></i>
+                    </div>
+                    <span class="text-terracotta text-sm font-medium tracking-widest uppercase">Costura Coletiva</span>
+                </div>
+                
+                <h3 class="font-serif text-2xl sm:text-3xl text-earth mb-6">Criatividade que Humaniza e Fortalece</h3>
+                
+                <div class="prose prose-lg text-earth/80 space-y-4">
+                    <p>
+                        O ambiente corporativo moderno exige agilidade, mas raramente oferece espaço para o respiro. A Mapu transforma essa dinâmica através de vivências artísticas desenhadas para grupos que buscam mais do que apenas integração: buscam pertencimento.
+                    </p>
+                    <p>
+                        Ao tirar a equipe da rotina e colocá-la no fluxo do fazer criativo, ativamos novos canais de comunicação e aliviamos a carga mental. A arte atua como um catalisador de resiliência, ensinando o grupo a navegar pela incerteza com leveza.
+                    </p>
+                </div>
+                
+                <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-terracotta/10 text-center">
+                        <div class="w-12 h-12 bg-sage/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="heart-pulse" class="w-6 h-6 text-sage"></i>
+                        </div>
+                        <h4 class="font-serif text-earth font-semibold mb-1">Saúde Mental</h4>
+                        <p class="text-xs text-earth/60">Redução do estresse e prevenção do burnout</p>
+                    </div>
+                    
+                    <div class="bg-white p-4 rounded-xl border border-terracotta/10 text-center">
+                        <div class="w-12 h-12 bg-ochre/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="shield-check" class="w-6 h-6 text-ochre"></i>
+                        </div>
+                        <h4 class="font-serif text-earth font-semibold mb-1">Segurança Psicológica</h4>
+                        <p class="text-xs text-earth/60">Fortalecimento dos vínculos e confiança</p>
+                    </div>
+                    
+                    <div class="bg-white p-4 rounded-xl border border-terracotta/10 text-center">
+                        <div class="w-12 h-12 bg-terracotta/10 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="lightbulb" class="w-6 h-6 text-terracotta"></i>
+                        </div>
+                        <h4 class="font-serif text-earth font-semibold mb-1">Inovação</h4>
+                        <p class="text-xs text-earth/60">Pensamento lateral e criatividade</p>
+                    </div>
+                </div>
+                
+                <div class="mt-8 p-6 bg-terracotta/5 rounded-xl border-l-4 border-terracotta">
+                    <p class="text-earth font-serif text-lg italic">
+                        "Equipes que criam juntas, permanecem juntas e evoluem de forma sustentável."
+                    </p>
+                </div>
+                
+                <div class="mt-8 flex justify-center">
+                    <button onclick="closeModal('modal-corp'); window.location.href='#contato'" class="bg-terracotta hover:bg-terracottaDeep text-white px-8 py-3 rounded-full text-sm font-semibold transition-all flex items-center gap-2">
+                        <span>Solicitar Proposta para Empresa</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+        
+        // Mobile Menu Toggle
+        const btn = document.getElementById('mobile-menu-btn');
+        const menu = document.getElementById('mobile-menu');
+        
+        btn.addEventListener('click', () => {
+            menu.classList.toggle('hidden');
+        });
+        
+        // Modal Functions
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        
+        // Close modal on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal.active').forEach(modal => {
+                    modal.classList.remove('active');
+                    document.body.style.overflow = '';
+                });
+            }
+        });
+        
+        // Smooth Scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                    // Close mobile menu if open
+                    menu.classList.add('hidden');
+                }
+            });
+        });
+        
+        // Navbar Scroll Effect
+        const navbar = document.getElementById('navbar');
+        let lastScroll = 0;
+        
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            
+            if (currentScroll > 100) {
+                navbar.classList.add('shadow-md');
+            } else {
+                navbar.classList.remove('shadow-md');
+            }
+            
+            lastScroll = currentScroll;
+        });
+        
+        // Intersection Observer for Fade-in animations
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('fade-in-up');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+        
+        document.querySelectorAll('.group').forEach((el) => {
+            el.classList.add('opacity-0', 'translate-y-4', 'transition-all', 'duration-500');
+            observer.observe(el);
+        });
+    </script>
+<script src="https://deepsite.hf.co/deepsite-badge.js"></script>
+</body>
+</html>
